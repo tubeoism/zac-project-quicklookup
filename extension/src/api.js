@@ -85,6 +85,13 @@
     return core.aggregateHistory(entries);
   }
 
+  /** Số phút của từng dòng công việc ZAC đã lưu trong ngày. */
+  async function dayMinutes(date) {
+    const day = await get(`daily_report/daily_reports/${date}`);
+    if (!Array.isArray(day?.DailyReportDataList)) throw new SyncError('Dữ liệu ngày của ZAC có cấu trúc lạ.');
+    return day.DailyReportDataList.map((row) => row.TimeRequired || 0);
+  }
+
   async function sync({ months, signal, onProgress = () => {} }) {
     const today = new Date();
     onProgress('Đang đọc lịch sử giờ công…');
@@ -99,5 +106,5 @@
     return { catalog: projects, history, truncated };
   }
 
-  root.ZQL.api = { sync, projectExists, SyncError };
+  root.ZQL.api = { sync, projectExists, dayMinutes, SyncError };
 })(globalThis);

@@ -174,10 +174,27 @@
     return terms.every((t) => text.includes(t));
   }
 
+  /** Trang Báo cáo Công việc: địa chỉ bắt đầu bằng /<công ty>/b/daily_report, khớp với manifest. */
+  const isDailyReport = (path) => /^\/[^/]+\/b\/daily_report/.test(path);
+
   /** Năm trong hậu tố "_Time Entry_<năm>" của tên dự án; null nếu không phải dự án Time Entry. */
   function timeEntryYear(name) {
     const match = /_\s*time\s*entry\s*_\s*(\d{4})\s*$/i.exec(name || '');
     return match ? Number(match[1]) : null;
+  }
+
+  /** Chia nhóm theo năm ở cuối tên ("_<năm>"): firstYear đứng đầu, rồi năm mới tới cũ, cuối cùng là không có năm. */
+  function groupByYear(projects, firstYear) {
+    const groups = new Map();
+    for (const p of projects) {
+      const match = /_(\d{4})\s*$/.exec(p.name);
+      const year = match ? Number(match[1]) : null;
+      if (!groups.has(year)) groups.set(year, []);
+      groups.get(year).push(p);
+    }
+    const rank = (year) => (year === firstYear ? Infinity : year ?? -Infinity);
+    return [...groups].map(([year, items]) => ({ year, items }))
+      .sort((a, b) => (rank(b.year) > rank(a.year) ? 1 : -1));
   }
 
   /**
@@ -206,6 +223,66 @@
     return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
   }
 
+  // Năm hạng mục doanh thu của dự án Time Entry. key là phần chữ cái trong nhãn của ZAC.
+  const SALES_KINDS = [
+    { label: 'BKP', title: 'Bookkeeping', key: 'bookkeeping' },
+    { label: 'Tax', title: 'Tax Filing', key: 'taxfiling' },
+    { label: 'Retainer', title: 'In Scope of Contractual Work', key: 'inscopeofcontractualwork' },
+    { label: 'Retainer Extra', title: 'Out Scope of Contractual Work', key: 'outscopeofcontractualwork' },
+    { label: 'PJ', title: 'Project (Spot)', key: 'projectspot' },
+  ];
+  // Hạng mục của dự án Indirect (việc nội bộ, không tính cho khách hàng).
+  const INDIRECT_KINDS = [
+    { label: 'Admin', title: 'Admin Work', key: 'adminwork' },
+    { label: 'Meeting', title: 'Internal Meeting', key: 'internalmeeting' },
+    { label: 'Training', title: 'Training', key: 'training' },
+    { label: 'Proposal', title: 'Proposal (Potential)', key: 'proposalpotential' },
+    { label: 'Leave/Moving', title: 'Leave/Moving time', key: 'leavemovingtime' },
+  ];
+  /** Nhận tên dự án, hoặc chữ trong ô Dự án của ZAC ("<mã> <tên>"). */
+  const isIndirect = (text) => /^\s*(\d+\s+)?indirect\s*(_|$)/i.test(text || '');
+  const salesKindsFor = (projectText) => (isIndirect(projectText) ? INDIRECT_KINDS : SALES_KINDS);
+  const isSalesKind = (text, kind) => normalize(text).replace(/[^a-z]/g, '').includes(kind.key);
+
+  const DEFAULT_DURATIONS = [30, 60, 120, 240, 480];
+
+  /** ZAC làm tròn giờ công theo bước 15 phút, nên mức chọn nhanh phải là bội số của 15. */
+  const TIME_STEP = 15;
+
+  const WORKDAY = 480;
+
+  /**
+   * Giờ còn lại của ngày 8 tiếng. rows: số phút từng dòng ZAC đã lưu; editing: số phút ban đầu của
+   * dòng đang sửa (dòng này không tính là "công việc khác"). left làm tròn xuống theo bước 15 phút.
+   */
+  function remainingTime(rows, editing = null) {
+    const others = [...rows];
+    const own = others.indexOf(editing);
+    if (own >= 0) others.splice(own, 1);
+    const used = others.reduce((sum, minutes) => sum + minutes, 0);
+    const left = Math.max(0, WORKDAY - used);
+    return { used, left: left - (left % TIME_STEP) };
+  }
+
+  /** 30 → "30'", 60 → "1h", 90 → "1h30". */
+  function durationLabel(minutes) {
+    if (minutes < 60) return `${minutes}'`;
+    return `${Math.floor(minutes / 60)}h${minutes % 60 ? pad(minutes % 60) : ''}`;
+  }
+
+  /** Đọc "30'", "1h", "1h30", "1:30", "1,5h"; số trơn tới 12 là giờ, lớn hơn là phút. Sai thì trả về null. */
+  function parseDuration(text) {
+    const value = String(text).trim().toLowerCase().replace(',', '.');
+    let match;
+    let minutes = NaN;
+    if ((match = /^(\d+)\s*(?:'|p|ph|phút|m|min)$/.exec(value))) minutes = Number(match[1]);
+    else if ((match = /^(\d+)\s*[h:]\s*([0-5]?\d)\s*'?$/.exec(value))) minutes = match[1] * 60 + Number(match[2]);
+    else if ((match = /^(\d+(?:\.\d+)?)\s*(h?)$/.exec(value))) {
+      minutes = match[2] || match[1] <= 12 ? Math.round(match[1] * 60) : Number(match[1]);
+    }
+    return Number.isInteger(minutes) && minutes > 0 && minutes <= 1440 ? minutes : null;
+  }
+
   /** Tùy chọn của ZAC có dạng "<mã> <tên>"; chỉ nhận khi mã trùng hoàn toàn. */
   function optionHasCode(optionText, code) {
     return String(optionText).trim().split(/\s+/)[0] === code;
@@ -213,7 +290,8 @@
 
   const core = {
     PAGE_LIMIT, normalize, runPool, scanCatalog, historyRange, loggedDates,
-    aggregateHistory, mergeProjects, timeEntryYear, shortLabels, filterProjects, formatMinutes, optionHasCode, isoDate,
+    aggregateHistory, mergeProjects, isDailyReport, timeEntryYear, groupByYear, shortLabels, filterProjects, formatMinutes, optionHasCode, isoDate,
+    SALES_KINDS, INDIRECT_KINDS, isIndirect, salesKindsFor, isSalesKind, DEFAULT_DURATIONS, TIME_STEP, remainingTime, durationLabel, parseDuration,
   };
   root.ZQL = Object.assign(root.ZQL || {}, { core });
   if (typeof module !== 'undefined') module.exports = core;

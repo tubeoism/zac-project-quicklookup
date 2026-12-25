@@ -86,5 +86,5 @@ To see all features without an account, use the demo included in the public sour
 
 "Cập nhật danh sách" = update list, the star = add to short list, "Đăng ký Công việc" = open the time entry form. Clicking a short-listed project fills the form. The extension never submits it.
 
-Without an account, clicking the toolbar icon on any page opens a short help page.
+Without an account, the toolbar icon stays disabled, because the extension is active only on the daily report page.
 ```
