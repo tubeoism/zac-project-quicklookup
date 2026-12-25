@@ -15,16 +15,17 @@ Câu trả lời của ZAC có thể chứa thông tin khác. Tiện ích bỏ q
 
 Khi bạn chọn một dự án trong form, tiện ích thao tác với các ô của form đó để điền dự án.
 
+Khi bạn bấm **Remaining** trong form, tiện ích đọc số giờ đã ghi của ngày đang mở để tính phần còn lại của 8 tiếng. Con số này không được lưu lại.
+
 ## Dữ liệu được lưu
 
 - Mã số, mã JOB, tên dự án và tên khách hàng.
 - Tổng số giờ bạn đã ghi và ngày ghi gần nhất của từng dự án.
-- Short list, khoảng thời gian đã chọn, lựa chọn hiện tất cả dự án và thời điểm cập nhật.
-- Địa chỉ trang ZAC của bạn, để bấm icon là mở được.
+- Short list, khoảng thời gian đã chọn, lựa chọn hiện tất cả dự án, các nhóm năm đang thu gọn, 5 mức giờ công chọn nhanh và thời điểm cập nhật.
 
 Dữ liệu nằm trong `chrome.storage.local`, tức bộ nhớ của Chrome trên máy bạn, và không được đồng bộ qua tài khoản Google. Chrome không mã hóa riêng vùng này, nên người dùng được hồ sơ Chrome của bạn có thể xem được.
 
-Tiện ích không đọc hay lưu mật khẩu hoặc cookie, và không theo dõi việc duyệt web.
+Tiện ích chỉ hoạt động ở trang Báo cáo Công việc của ZAC (`*.zac.ai/…/b/daily_report`). Tiện ích không đọc hay lưu mật khẩu hoặc cookie, và không theo dõi việc duyệt web.
 
 ## Mục đích và chia sẻ
 
@@ -48,9 +49,9 @@ Last updated: 25 December 2026
 
 **Summary:** the extension reads your project catalogue and your own time entries from ZAC, stores them on your computer, and never sends them to the developer or any third party.
 
-**What it reads.** When you click **Cập nhật danh sách** (Update list), the extension uses your existing signed-in ZAC session to read the projects your account can see and your own daily reports for the last 3, 6 or 12 months. ZAC's responses may contain other information, which is discarded and not stored. When you pick a project in the time entry form, the extension operates that form's fields to fill it in.
+**What it reads.** When you click **Cập nhật danh sách** (Update list), the extension uses your existing signed-in ZAC session to read the projects your account can see and your own daily reports for the last 3, 6 or 12 months. ZAC's responses may contain other information, which is discarded and not stored. When you click **Remaining**, it reads the hours logged on the day being edited to work out what is left of 8 hours; that figure is not stored. When you pick a project in the time entry form, the extension operates that form's fields to fill it in.
 
-**What it stores.** Project ID, job code, project name and client name; your total logged time and latest entry date per project; your short list, chosen period, "show all projects" setting and last update time; and your ZAC site address, so the toolbar icon can open it. This is kept in `chrome.storage.local` on your computer and is not synced through your Google account. Chrome does not separately encrypt this storage, so anyone able to use your Chrome profile may be able to view it. The extension does not read or store passwords or cookies, and does not track your browsing.
+**What it stores.** Project ID, job code, project name and client name; your total logged time and latest entry date per project; your short list, chosen period, "show all projects" setting, collapsed year groups, five quick time presets and last update time. This is kept in `chrome.storage.local` on your computer and is not synced through your Google account. Chrome does not separately encrypt this storage, so anyone able to use your Chrome profile may be able to view it. The extension runs only on the ZAC daily report page (`*.zac.ai/…/b/daily_report`). It does not read or store passwords or cookies, and does not track your browsing.
 
 **Use and sharing.** Data is used only to show the list and fill the form. The extension communicates only with the ZAC site itself. It has no server, advertising or analytics. Data is not sold, shared or transferred to anyone.
 

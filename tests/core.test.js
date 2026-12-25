@@ -80,6 +80,11 @@ test('lọc theo nhãn và tìm không dấu, nhiều từ', () => {
   assert.deepEqual(core.filterProjects(list, { query: '9900002' }).map((p) => p.id), [2]);
 });
 
+test('chỉ nhận trang daily_report', () => {
+  for (const p of ['/ct/b/daily_report', '/ct/b/daily_report/list', '/ct/b/daily_report/2026-12-25', '/ct/b/daily_report_xyz']) assert.ok(core.isDailyReport(p), p);
+  for (const p of ['/ct/b/top', '/ct/b/calendar/daily_report', '/daily_report', '/ct/b/auth/login']) assert.ok(!core.isDailyReport(p), p);
+});
+
 test('nhận ra năm của dự án Time Entry', () => {
   assert.equal(core.timeEntryYear('Khách A_Time Entry_2026'), 2026);
   assert.equal(core.timeEntryYear('Khách_A_time entry_2027 '), 2027);
@@ -105,6 +110,43 @@ test('rút gọn tên và phân biệt khi trùng', () => {
     ['KHÁCH A CO.,LTD.', 'KHÁCH_B', 'Tên thường']);
   assert.deepEqual(labels('A_Time Entry_2026', 'A_Contract_2026'), ['A (Time Entry 2026)', 'A (Contract 2026)']);
   assert.deepEqual(labels('A_Time Entry_2026', 'A_Time Entry_2026'), ['A (9900001)', 'A (9900002)']);
+});
+
+test('chia nhóm theo năm, năm ưu tiên đứng đầu', () => {
+  const list = ['A_Contract_2025', 'A_Time Entry_2027', 'Không năm', 'B_Time Entry_2026', 'C_Contract_2026']
+    .map((name, i) => project(i + 1, { name }));
+  assert.deepEqual(core.groupByYear(list, 2026).map((g) => [g.year, g.items.map((p) => p.id)]),
+    [[2026, [4, 5]], [2027, [2]], [2025, [1]], [null, [3]]]);
+  assert.deepEqual(core.groupByYear([], 2026), []);
+});
+
+test('nhận ra năm hạng mục doanh thu theo nhãn của ZAC', () => {
+  const labels = ['Bookkeeping', 'Tax Filing', 'In Scope of Contractual Work', 'Out Scope of Contractual Work', 'Project(Spot)'];
+  labels.forEach((label, i) => assert.deepEqual(core.SALES_KINDS.map((k) => core.isSalesKind(label, k)), labels.map((_, j) => i === j)));
+  assert.ok(!core.SALES_KINDS.some((k) => core.isSalesKind('Khách A_Contract_2026', k) || core.isSalesKind('', k)));
+});
+
+test('dự án Indirect dùng bộ hạng mục riêng', () => {
+  const labels = ['Admin Work', 'Internal Meeting', 'Training', 'Proposal (Potential)', 'Leave/Moving time'];
+  labels.forEach((label, i) => assert.deepEqual(core.INDIRECT_KINDS.map((k) => core.isSalesKind(label, k)), labels.map((_, j) => i === j)));
+  for (const text of ['Indirect_Time Entry_2026', '2600065 Indirect_Time Entry_2026']) assert.equal(core.salesKindsFor(text), core.INDIRECT_KINDS);
+  for (const text of ['', 'Indirecta Co_Time Entry_2026', '2600001 Khách A_Time Entry_2026']) assert.equal(core.salesKindsFor(text), core.SALES_KINDS);
+});
+
+test('giờ còn lại của ngày 8 tiếng', () => {
+  assert.deepEqual(core.remainingTime([]), { used: 0, left: 480 });
+  assert.deepEqual(core.remainingTime([120, 60]), { used: 180, left: 300 });
+  assert.deepEqual(core.remainingTime([120, 60, 60], 60), { used: 180, left: 300 }); // chỉ bỏ đúng dòng đang sửa
+  assert.deepEqual(core.remainingTime([100]), { used: 100, left: 375 });
+  assert.deepEqual(core.remainingTime([300, 240]), { used: 540, left: 0 });
+});
+
+test('đọc và ghi mức giờ công', () => {
+  for (const [text, minutes] of [["30'", 30], ['1h', 60], ['1h30', 90], ['1:30', 90], ['0:30', 30], ['1,5h', 90], ['8', 480], ['45', 45], ['20 phút', 20]]) {
+    assert.equal(core.parseDuration(text), minutes, text);
+  }
+  for (const text of ['', '0', 'abc', '1:75', '25h', '-1']) assert.equal(core.parseDuration(text), null, text);
+  assert.deepEqual([...core.DEFAULT_DURATIONS, 90].map(core.durationLabel), ["30'", '1h', '2h', '4h', '8h', '1h30']);
 });
 
 test('khớp mã JOB chính xác', () => {

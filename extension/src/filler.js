@@ -31,13 +31,13 @@
       .filter((o) => visible(o) && o.textContent.trim());
 
   /** Mở menu và chỉ trả về mục của menu đó (ô Giờ công cũng có menu riêng có thể đang mở). */
-  async function openMenu(trigger) {
+  async function openMenu(trigger, timeout) {
     const before = new Set(menuOptions());
     trigger.click();
     return until(() => {
       const added = menuOptions().filter((o) => !before.has(o));
       return added.length ? added : null;
-    });
+    }, timeout);
   }
 
   async function chooseWork(form) {
@@ -76,9 +76,20 @@
     return { done: () => loaded, stop: () => observer.disconnect() };
   }
 
+  // Dự án mà ZAC tải hạng mục gần nhất, kể cả khi người dùng tự chọn dự án trong form.
+  let loadedSalesOf = null;
+  new PerformanceObserver((list) => {
+    for (const { name } of list.getEntries()) {
+      const url = new URL(name);
+      if (url.pathname.endsWith('/daily_report_project_sales')) loadedSalesOf = url.searchParams.get('IdProject') ?? loadedSalesOf;
+    }
+  }).observe({ type: 'resource', buffered: true });
+
+  const projectText = (host) => (host?.querySelector('input')?.value || host?.textContent || '').trim();
+
   /** ZAC đã nhận dự án khi ô chứa "<mã> <tên>"; chỉ có mã nghĩa là mới gõ, chưa chọn. */
   const hasProject = (host, project) => {
-    const text = (host.querySelector('input')?.value || host.textContent).trim();
+    const text = projectText(host);
     return host.classList.contains('ng-valid') && text !== project.code && core.optionHasCode(text, project.code);
   };
 
@@ -142,5 +153,79 @@
     return { complete };
   }
 
-  root.ZQL.filler = { fill, reportDate, FillError };
+  const salesText = (form) =>
+    [...(control(form, 'IdProjectSales')?.querySelectorAll('.zac-select-container') || [])]
+      .filter(visible).map((el) => el.textContent.trim()).find(Boolean) || '';
+
+  /** Chọn một trong năm hạng mục cho dự án đang có trong form. */
+  async function pickSales(form, kind, projects) {
+    const host = control(form, 'IdProjectSales');
+    const projectHost = control(form, 'IdProject');
+    if (!visible(host) || !projectHost?.classList.contains('ng-valid')) throw new FillError('Hãy chọn dự án trước.');
+    if (!core.isSalesKind(salesText(form), kind)) {
+      // Năm hạng mục trùng tên ở mọi dự án, nên phải chắc menu đã là của dự án đang chọn.
+      const project = projects.find((p) => hasProject(projectHost, p));
+      if (project && !(await until(() => loadedSalesOf === String(project.id), 3000))) {
+        throw new FillError('ZAC chưa tải xong hạng mục của dự án này. Hãy chọn trong ô Hạng mục Doanh thu.');
+      }
+      await new Promise((r) => setTimeout(r, 300)); // chờ Angular vẽ lại menu
+      const trigger = [...host.querySelectorAll('.zac-select-container')].find(visible);
+      // Sau khi điền dự án, menu này thường đang mở sẵn; bấm lần nữa sẽ đóng nó.
+      const find = (options) => options.find((o) => core.isSalesKind(o.textContent, kind));
+      let option = find(menuOptions());
+      if (!option) {
+        const options = trigger && (await openMenu(trigger, 1500) || await openMenu(trigger));
+        if (!options) throw new FillError('Không mở được danh sách Hạng mục Doanh thu.');
+        option = find(options);
+      }
+      if (!option) {
+        trigger.click(); // đóng menu
+        throw new FillError(`Dự án này không có hạng mục ${kind.title}.`);
+      }
+      option.click();
+      if (!(await until(() => host.classList.contains('ng-valid') && core.isSalesKind(salesText(form), kind), 2000))) {
+        throw new FillError('ZAC chưa nhận hạng mục. Hãy kiểm tra ô Hạng mục Doanh thu.');
+      }
+    }
+    control(form, 'TimeRequired')?.querySelector('input')?.focus();
+  }
+
+  async function setTime(form, minutes) {
+    const host = control(form, 'TimeRequired');
+    const input = host?.querySelector('input');
+    if (!input) throw new FillError('Không tìm thấy ô Giờ công.');
+    const text = core.formatMinutes(minutes);
+    // Menu giờ của ZAC mở khi ô có con trỏ. Đang mở thì chọn mục trong menu để nó tự đóng;
+    // chưa mở thì điền thẳng, không đặt con trỏ vào ô.
+    const option = menuOptions().find((o) => o.textContent.trim() === text);
+    if (option) option.click();
+    else {
+      setInput(input, text);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur'));
+    }
+    const accepted = () => host.classList.contains('ng-valid') && core.parseDuration(input.value) === minutes;
+    if (!(await until(accepted, 2000))) throw new FillError('ZAC không nhận mức giờ công này. Hãy kiểm tra ô Giờ công.');
+  }
+
+  /**
+   * Điền phần còn lại của ngày 8 tiếng và trả về câu giải thích. ZAC lưu các thay đổi trong ngày
+   * trước khi mở form, nên số đọc từ ZAC lúc bấm là số mới nhất.
+   */
+  async function setRemaining(form, editing) {
+    const { used, left } = core.remainingTime(await api.dayMinutes(reportDate()), editing);
+    const total = core.formatMinutes(used);
+    if (!left) throw new FillError(`Các công việc khác đã ghi ${total}, không còn giờ trong 8 tiếng.`);
+    await setTime(form, left);
+    return `Các công việc khác đã ghi ${total}, còn lại ${core.formatMinutes(left)}.`;
+  }
+
+  /** Giá trị đang có trong form, để đánh dấu nút tương ứng. */
+  const current = (form) => ({
+    project: projectText(control(form, 'IdProject')),
+    sales: salesText(form),
+    minutes: core.parseDuration(control(form, 'TimeRequired')?.querySelector('input')?.value || ''),
+  });
+
+  root.ZQL.filler = { fill, pickSales, setTime, setRemaining, current, reportDate, FillError };
 })(globalThis);

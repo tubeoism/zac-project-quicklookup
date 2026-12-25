@@ -19,12 +19,16 @@ const projects = Array.from({ length: 64 }, (_, i) => ({
     Client: { Name1: clients[Math.floor(i / 4) % clients.length] },
   },
 }));
-const salesOf = (id) => (id % 2 ? ['Phí dịch vụ'] : ['Phí cố định', 'Phát sinh ngoài hợp đồng'])
+projects.push({ Id: 65, Item: { Code: String(year % 100).padStart(2, '0') + '00065', Name: `Indirect_Time Entry_${year}`, Client: { Name1: '' } } });
+const salesOf = (id) => (id === 65 ? ['Admin Work', 'Internal Meeting', 'Training', 'Proposal (Potential)', 'Leave/Moving time'] : id % 4 === 0 ? ['Phí hợp đồng']
+  : ['Bookkeeping', 'Tax Filing', 'In Scope of Contractual Work', 'Out Scope of Contractual Work', 'Project(Spot)'])
   .map((Label, i) => ({ Id: id * 10 + i, Label }));
 
 const day = 86400000;
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
 const logged = new Map([1, 2, 3, 6, 8, 9, 14, 20].map((n) => [iso(Date.now() - n * day), [(n * 7) % 60 + 1, 60 + n * 15]]));
+logged.set(iso(Date.now() - 4 * day), [65, 45]);
+logged.set(iso(Date.now() - 30 * day), [1, 480]);
 
 function api(route, params) {
   if (route === 'reference/project') {

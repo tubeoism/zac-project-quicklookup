@@ -12,6 +12,7 @@ Tiện ích Chrome giúp đăng ký công việc trên ZAC nhanh hơn: chọn tr
 - Mặc định chỉ hiện dự án có tên kết thúc bằng `_Time Entry_<năm>`; bật **Hiện tất cả dự án** ở đầu danh sách để xem cả loại khác.
 - Trong form, dự án Time Entry chỉ hiện khi đúng năm của ngày đang ghi. Ví dụ ngày trong năm 2026 chỉ hiện `_Time Entry_2026`.
 - Short list trong form xếp 3 cột, chỉ hiện tên ngắn; rê chuột để xem mã JOB và tên đầy đủ.
+- Short list chia nhóm theo năm, bấm tiêu đề năm để thu gọn hoặc mở ra.
 - Tìm theo mã JOB, tên dự án hoặc khách hàng, không cần gõ dấu.
 - Short list hiện ngay trong form **Đăng ký Công việc**.
 - Dữ liệu chỉ lưu trên máy bạn và chỉ cập nhật khi bạn bấm nút.
@@ -35,7 +36,11 @@ Nếu trang ZAC đang mở sẵn, hãy tải lại trang sau khi cài.
 2. Bấm **Cập nhật danh sách**. Với khoảng 440 dự án, việc này mất chừng 40 giây.
 3. Bấm ☆ ở các dự án bạn tham gia, hoặc bấm **Thêm tất cả dự án đã ghi giờ**.
 4. Mở **Đăng ký Công việc**, bấm một dự án trong short list. Có thể gõ để lọc rồi nhấn Enter để chọn dòng đầu.
-5. Nếu dự án có nhiều **Hạng mục Doanh thu**, hãy tự chọn một mục. Sau đó nhập giờ và bấm **Đăng ký**.
+5. Bấm hạng mục ở hàng **Doanh thu** (BKP, Tax, Retainer, Retainer Extra, PJ) và mức ở hàng **Giờ công**, hoặc tự nhập trong form. Kiểm tra lại rồi bấm **Đăng ký**.
+
+Dự án **Indirect** luôn đứng đầu với nút màu vàng, không cần thêm vào short list. Khi chọn dự án này, hàng **Doanh thu** đổi thành Admin, Meeting, Training, Proposal, Leave/Moving, và hàng **Giờ công** có thêm nút **Remaining** để điền 8 tiếng trừ giờ của các công việc khác đã ghi trong ngày.
+
+Muốn đổi 5 mức giờ công (mặc định 30', 1h, 2h, 4h, 8h), bấm chữ **Giờ công** ở đầu hàng nút.
 
 ### Ý nghĩa các nhãn
 
@@ -48,7 +53,7 @@ Nếu trang ZAC đang mở sẵn, hãy tải lại trang sau khi cài.
 
 ### Short list và năm
 
-Danh sách dự án hiện Time Entry của mọi năm để bạn chọn trước cho năm sau. Form tự lọc theo năm và cho biết đang ẩn bao nhiêu dự án. Dự án loại khác, ví dụ Contract, mà bạn đã đưa vào short list thì luôn hiện.
+Danh sách dự án hiện Time Entry của mọi năm để bạn chọn trước cho năm sau. Form tự lọc theo năm của ngày đang ghi. Dự án loại khác, ví dụ Contract, mà bạn đã đưa vào short list thì luôn hiện.
 
 ### Cập nhật danh sách
 
@@ -62,7 +67,8 @@ Dữ liệu nằm trong bộ nhớ của Chrome trên máy bạn, không gửi �
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Bấm icon thì mở tab mới | Bạn đang ở trang khác, hoặc trang ZAC mở từ trước khi cài. Hãy tải lại trang |
+| Báo “Tiện ích vừa được cập nhật” | Bấm **Tải lại trang** hoặc nhấn F5. Dữ liệu đã lưu không mất |
+| Icon bị mờ, bấm không có tác dụng | Tiện ích chỉ hoạt động ở trang **Báo cáo Công việc** (địa chỉ có `/b/daily_report`). Nếu đang ở đúng trang đó, hãy tải lại trang |
 | Báo hết phiên đăng nhập | Tải lại trang ZAC, đăng nhập rồi cập nhật lại |
 | Báo ZAC không có dự án cho ngày này | Dự án có thể không còn hiệu lực vào ngày đang nhập |
 | Thiếu dự án trong form | Dự án Time Entry thuộc năm khác với ngày đang ghi. Hãy thêm dự án đúng năm vào short list |
